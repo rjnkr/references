@@ -374,8 +374,12 @@
                       multiple
                       (closed)="onModulesSelectClosed()"
                     >
+                      <mat-select-trigger>{{ selectedModuleNames() }}</mat-select-trigger>
                       @for (module of availableModules(); track module.id) {
-                        <mat-option [value]="module.id">{{ module.name }}</mat-option>
+                        <mat-option [value]="module.id">
+                          <span class="module-option__product">{{ moduleProductLabel(module) }} /</span>
+                          {{ module.name }}
+                        </mat-option>
                       } @empty {
                         <mat-option disabled>Tick a product to see its functions</mat-option>
                       }

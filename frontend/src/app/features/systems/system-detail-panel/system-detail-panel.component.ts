@@ -245,7 +245,29 @@ export class SystemDetailPanelComponent {
   /** The modules the picker offers: only those belonging to at least one ticked product. */
   availableModules(): Module[] {
     const selected = new Set((this.form.get('products')?.value ?? []) as number[]);
-    return this.lookups.modules().filter((module) => module.productIds.some((id) => selected.has(id)));
+    return this.sortByProductThenName(
+      this.lookups.modules().filter((module) => module.productIds.some((id) => selected.has(id))),
+    );
+  }
+
+  /** Names of the ticked products a module belongs to, alphabetised — shown next to each
+   *  option in the picker and used as its primary sort key. */
+  moduleProductLabel(module: Module): string {
+    const selected = new Set((this.form.get('products')?.value ?? []) as number[]);
+    return this.lookups
+      .products()
+      .filter((product) => selected.has(product.id) && module.productIds.includes(product.id))
+      .map((product) => product.name)
+      .sort((a, b) => a.localeCompare(b))
+      .join(', ');
+  }
+
+  /** Product name first, then function name. */
+  private sortByProductThenName(modules: Module[]): Module[] {
+    const keyed = modules.map((module) => ({ module, product: this.moduleProductLabel(module) }));
+    return keyed
+      .sort((a, b) => a.product.localeCompare(b.product) || a.module.name.localeCompare(b.module.name))
+      .map(({ module }) => module);
   }
 
   /** Deselecting a product only hides its modules from the picker; on save, any selected
@@ -260,15 +282,23 @@ export class SystemDetailPanelComponent {
     }
   }
 
-  /** The currently selected modules, alphabetised — the mat-select trigger itself only
-   *  shows a truncated comma list, so this backs a readable list display alongside it. */
+  /** The currently selected modules, sorted like the picker (product, then name) — the
+   *  mat-select trigger itself only shows a truncated comma list, so this backs a readable
+   *  list display alongside it. */
   selectedModules(): Module[] {
     const ids = (this.form.get('modules')?.value ?? []) as number[];
     const byId = new Map(this.lookups.modules().map((module) => [module.id, module]));
-    return ids
-      .map((id) => byId.get(id))
-      .filter((module): module is Module => !!module)
-      .sort((a, b) => a.name.localeCompare(b.name));
+    return this.sortByProductThenName(
+      ids.map((id) => byId.get(id)).filter((module): module is Module => !!module),
+    );
+  }
+
+  /** Trigger text for the picker: function names only, without the product prefix the
+   *  options carry. */
+  selectedModuleNames(): string {
+    return this.selectedModules()
+      .map((module) => module.name)
+      .join(', ');
   }
 
   /** The Modules field shows the picker whenever there is nothing to list yet (so a
